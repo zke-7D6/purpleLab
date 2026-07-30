@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+/* ─── Design Tokens ─────────────────────────────────── */
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    --bg-base: #0f1419;
+    --bg-surface: #1a1f2e;
+    --bg-surface-raised: #222838;
+    --border-default: #2d3748;
+    --border-subtle: #1e2736;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-purple: #7c3aed;
+    --accent-blue: #3b82f6;
+    --accent-cyan: #06b6d4;
+    --accent-green: #10b981;
+    --accent-amber: #d97706;
+    --accent-red: #dc2626;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* Clean selection */
+  ::selection {
+    background: rgba(124, 58, 237, 0.3);
+    color: #fff;
+  }
+}
+
+/* ─── Scrollbar ─────────────────────────────────────── */
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-base); }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* ─── Layout Panels ─────────────────────────────────── */
+
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+}
+
+.panel-raised {
+  background: var(--bg-surface-raised);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+}
+
+/* ─── Terminal / Code Panels ────────────────────────── */
+
+.terminal {
+  background: #0d1117;
+  border: 1px solid #21262d;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  color: #c9d1d9;
+}
+
+.terminal-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #21262d;
+  background: #161b22;
+  border-radius: 6px 6px 0 0;
+}
+
+.terminal-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.terminal-body {
+  padding: 12px 16px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Terminal syntax colors */
+.t-prompt { color: #58a6ff; }
+.t-command { color: #e6edf3; font-weight: 500; }
+.t-flag { color: #d2a8ff; }
+.t-string { color: #a5d6ff; }
+.t-success { color: #3fb950; }
+.t-error { color: #f85149; }
+.t-warning { color: #d29922; }
+.t-info { color: #8b949e; }
+.t-comment { color: #6e7681; font-style: italic; }
+
+/* ─── Sigma / YAML Code Block ──────────────────────── */
+
+.sigma-block {
+  background: #0d1117;
+  border: 1px solid #21262d;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.8;
+  padding: 14px 18px;
+  color: #c9d1d9;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.sigma-key { color: #ff7b72; }
+.sigma-value { color: #a5d6ff; }
+.sigma-string { color: #a5d6ff; }
+.sigma-comment { color: #6e7681; }
+
+/* ─── Data Tables ───────────────────────────────────── */
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table thead th {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-default);
+  background: rgba(0,0,0,0.2);
+}
+
+.data-table tbody td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  vertical-align: top;
+}
+
+.data-table tbody tr:hover {
+  background: rgba(124, 58, 237, 0.04);
+}
+
+/* ─── Severity Badges ───────────────────────────────── */
+
+.severity-critical { color: #fca5a5; background: rgba(220,38,38,0.12); border: 1px solid rgba(220,38,38,0.25); }
+.severity-high { color: #fcd34d; background: rgba(217,119,6,0.12); border: 1px solid rgba(217,119,6,0.25); }
+.severity-medium { color: #fde68a; background: rgba(234,179,8,0.10); border: 1px solid rgba(234,179,8,0.2); }
+.severity-low { color: #6ee7b7; background: rgba(16,185,129,0.10); border: 1px solid rgba(16,185,129,0.2); }
+.severity-info { color: #93c5fd; background: rgba(59,130,246,0.10); border: 1px solid rgba(59,130,246,0.2); }
+
+/* ─── Status Dots ───────────────────────────────────── */
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.status-dot-running { background: var(--accent-green); box-shadow: 0 0 6px rgba(16,185,129,0.5); }
+.status-dot-stopped { background: var(--text-muted); }
+.status-dot-starting { background: var(--accent-amber); animation: pulse-dot 1.5s ease-in-out infinite; }
+.status-dot-error { background: var(--accent-red); }
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ─── Utility ───────────────────────────────────────── */
+
+.font-mono { font-family: var(--font-mono); }
+.text-muted { color: var(--text-muted); }
+
+/* Fade in for page transitions */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fadeIn { animation: fadeIn 0.3s ease-out; }
