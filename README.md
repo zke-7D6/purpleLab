@@ -1,36 +1,44 @@
 # PurpleLab
 
-**PurpleLab** is an interactive Purple Team training and cyber attack simulation platform built with React 19, TypeScript, Vite, and Tailwind CSS v4. It brings offensive (Red Team) attack simulations and defensive (Blue Team) detection, log monitoring, and MITRE ATT&CK analysis together in one dark-mode security workbench.
+**PurpleLab** is an interactive Purple Team training and cyber attack simulation platform built with **React 19, TypeScript, Vite, Tailwind CSS v4**, and a **Node.js backend API** (`server/`). It brings offensive (Red Team) attack simulations and defensive (Blue Team) Sigma detection, log monitoring, alert triage, and MITRE ATT&CK analysis together in one workbench.
 
-## Features
+## Architecture & Features
 
-- **Dashboard**: Real-time overview of simulation activity, active lab containers, detection rate, alert severity breakdown, and MITRE ATT&CK tactic coverage.
-- **Lab Environments**: Manage isolated vulnerable target containers (OWASP Juice Shop, DVWA, OWASP WebGoat) with start/stop/reset controls, resource metrics, and Docker commands.
-- **Attack Simulation**: Execute multi-phase attack scenarios (SQL Injection, Stored XSS, Credential Brute Force, Directory Traversal) with live terminal streaming, defensive countermeasures, and CVE references.
+- **Real Backend API (`server/`) + Automatic Browser Sandbox Fallback**:
+  - **Node.js Backend (`server/index.mjs`)**: Zero-dependency REST API on port `8000` with `scrypt` salted password hashing, HMAC-SHA256 JWT authentication, persistent JSON database (`server/data/db.json`), and a real Sigma YAML detection engine (`server/sigmaEngine.mjs`).
+  - **Hybrid Frontend Client (`src/data/mockApi.ts` + `src/data/api.ts`)**: Automatically connects to `/api/*` when the backend server is running (`Live API` mode), and cleanly falls back to a `localStorage`-persisted browser engine (`Sandbox` mode) with the same Sigma matcher when deployed purely as a static site.
+- **Dashboard**: Real-time KPI cards, skeleton loading states, Simulation & Alert timeline, Alert Severity breakdown, MITRE ATT&CK tactic radar, and clickable Recent Detection Alerts with inline triage.
+- **Lab Environments**: Manage isolated target containers (**OWASP Juice Shop**, **DVWA**, **OWASP WebGoat**) with start/stop/reset controls, CPU/RAM metrics, and copyable Docker commands.
+- **Attack Simulation**: Execute **6 multi-phase attack scenarios** (SQL Injection, Stored XSS, Hydra Brute Force, Directory Traversal, WebGoat IDOR Enumeration, and WebGoat JWT `alg=none` Bypass) with live terminal command echo, progress tracking, and real Sigma rule verification.
 - **Log Monitor**: Filterable Apache Combined Format HTTP access logs with debounced search and toggleable IOC annotations.
-- **Detection Engine**: Enable/disable Sigma detection rules, inspect YAML rule definitions, and review known false positives.
+- **Detection Engine & Alerts Triage**: Toggle Sigma rules On/Off (directly controlling whether attacks trigger alerts), test any Sigma rule against captured logs, and triage alerts (`new` → `investigating` → `resolved` / `false_positive`).
 - **Attack Analysis**: Trace each simulation run from attack execution through logs, correlated alerts, and lessons learned.
 - **MITRE ATT&CK Mapping**: Full 14-tactic Enterprise matrix highlighting covered techniques and detection guidance.
-- **Reports**: Generate assessment summaries and export reports as Markdown.
+- **Reports**: Generate assessment summaries, export Markdown (`.md`), or Print / Save PDF.
 
-## Tech Stack
-
-- **Frontend**: React 19, TypeScript, React Router DOM 7
-- **Styling**: Tailwind CSS v4 (`@tailwindcss/vite`)
-- **Charts & Icons**: Recharts 3, Lucide React
-- **Build & Lint**: Vite 8, `tsc -b`, `oxlint`
-
-## Local Development
+## Running Locally (Full Stack: Frontend + Backend)
 
 ```bash
 # 1. Install dependencies
 npm install
 
-# 2. Start the local dev server
+# 2. Start BOTH the Node.js backend (:8000) and Vite frontend (:5173)
+npm run dev:all
+```
+
+Or run them in two separate terminals:
+
+```bash
+# Terminal 1: Backend API server (http://localhost:8000)
+npm run server
+
+# Terminal 2: Vite dev server (http://localhost:5173, proxies /api -> :8000)
 npm run dev
 ```
 
-Open the URL printed in your terminal (typically `http://localhost:5173`). On the login screen, click **Demo Login (Quick Access)** or sign in with any credentials.
+Open `http://localhost:5173`. On the Sign In screen, click **Demo Login (Quick Access)** or sign in with:
+- **Email**: `abhishek@purplelab.local`
+- **Password**: `purplelab123`
 
 ## Verification Commands
 
@@ -41,18 +49,11 @@ npx tsc -b --noEmit
 # Lint
 npm run lint
 
-# Production build & local preview
+# Production build
 npm run build
-npm run preview
 ```
 
-## Deploying to Production
+## Deploying Live
 
-SPA routing configs are already included for static hosting providers:
-
-- **Vercel**: [`vercel.json`](./vercel.json) handles client-side route rewrites. Deploy via `npx vercel --prod` or by importing the repository in Vercel.
-- **Netlify / Cloudflare Pages**: [`public/_redirects`](./public/_redirects) handles fallback routing to `index.html`. Build command: `npm run build`, publish directory: `dist`.
-
-## Connecting a Real Backend
-
-By default, pages import `mockApi` from `src/data/mockApi.ts`. A REST client adapter is provided in `src/data/api.ts` (configured via `VITE_API_URL`, defaulting to `http://localhost:8000`) with matching method signatures.
+- **Frontend (Vercel / Netlify)**: [vercel.json](./vercel.json) and [public/_redirects](./public/_redirects) are configured for SPA routing. On Vercel without a hosted backend, PurpleLab runs automatically in persistent browser `Sandbox` mode.
+- **Full-Stack Backend (Render / Railway / Fly / VPS)**: Deploy `npm run server` (set `PORT` and `JWT_SECRET` env vars) and set `VITE_API_URL=https://your-backend-url` in your frontend host environment variables so the live site uses `Live API` mode.

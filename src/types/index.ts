@@ -130,7 +130,16 @@ export interface Alert {
   mitreTechniqueId: string;
   mitreTechniqueName: string;
   matchedLogLine: string;
+  scenarioId?: string;
   status: 'new' | 'investigating' | 'resolved' | 'false_positive';
+}
+
+export type AlertStatus = Alert['status'];
+
+export interface RuleTestResult {
+  ruleId: string;
+  matchedCount: number;
+  matchedLogs: LogEntry[];
 }
 
 // ─── Attack Results ──────────────────────────────────────

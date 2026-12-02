@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { Shield, LayoutDashboard, Server, Crosshair, Terminal, Cpu, Activity, Grid3x3, FileText, X } from 'lucide-react';
 
 const sections = [
@@ -24,8 +25,11 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => (
-  <>
+export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => {
+  const { backendMode } = useAuth();
+
+  return (
+    <>
     {isOpen && (
       <div
         className="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs lg:hidden"
@@ -33,7 +37,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       />
     )}
     <aside
-      className={`w-56 h-screen bg-[#111827] border-r border-[#1e293b] flex flex-col fixed left-0 top-0 z-40 transition-transform duration-200 lg:translate-x-0 ${
+      className={`w-56 h-screen bg-[#111827] border-r border-[#1e293b] flex flex-col fixed left-0 top-0 z-40 transition-transform duration-200 lg:translate-x-0 print:hidden ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
       }`}
     >
@@ -81,9 +85,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       </nav>
 
       <div className="p-3 mx-2 mb-2 rounded-md bg-[#0f1419] border border-[#1e293b] text-[11px] text-slate-500 font-mono space-y-1">
-        <div className="flex items-center justify-between"><span>Docker</span><span className="text-emerald-400">connected</span></div>
+        <div className="flex items-center justify-between">
+          <span>Backend</span>
+          <span className={backendMode === 'api' ? 'text-emerald-400' : 'text-amber-400'}>
+            {backendMode === 'api' ? 'live api' : 'sandbox'}
+          </span>
+        </div>
         <div className="flex items-center justify-between"><span>Network</span><span className="text-slate-300">172.18.0.0/16</span></div>
       </div>
     </aside>
   </>
-);
+  );
+};

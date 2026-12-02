@@ -3,7 +3,7 @@ import { mockApi } from '../data/mockApi';
 import type { Report } from '../types';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
-import { FileText, Plus, Download, CheckCircle, AlertTriangle, AlertCircle, RefreshCw } from 'lucide-react';
+import { FileText, Plus, Download, Printer, CheckCircle, AlertTriangle, AlertCircle, RefreshCw } from 'lucide-react';
 
 const getDefaultDateRange = (): string => {
   const end = new Date();
@@ -160,7 +160,15 @@ export const Reports: React.FC = () => {
       {viewReport && (
         <Modal isOpen={!!viewReport} onClose={() => setViewReport(null)} title={viewReport.title} wide>
           <div className="space-y-5">
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2 print:hidden">
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Printer className="w-3.5 h-3.5" />}
+                onClick={() => window.print()}
+              >
+                Print / Save PDF
+              </Button>
               <Button
                 variant="secondary"
                 size="sm"

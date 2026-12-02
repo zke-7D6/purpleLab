@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { mockApi } from '../data/mockApi';
-import type { AttackScenario, Lab } from '../types';
+import type { AttackScenario, Lab, Alert } from '../types';
 import { AttackCard } from '../components/attack/AttackCard';
 import { TerminalEmulator } from '../components/attack/TerminalEmulator';
 import { TabPanel } from '../components/ui/TabPanel';
@@ -20,6 +20,7 @@ export const AttackSimulation: React.FC = () => {
   const [currentPhase, setCurrentPhase] = useState(0);
   const [terminalLines, setTerminalLines] = useState<string[]>([]);
   const [completed, setCompleted] = useState(false);
+  const [lastAlert, setLastAlert] = useState<Alert | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
@@ -41,6 +42,7 @@ export const AttackSimulation: React.FC = () => {
   const handleLaunch = async (s: AttackScenario) => {
     setSelected(s);
     setError(null);
+    setLastAlert(null);
 
     const targetLab = labs.find(l => l.id === s.targetLabId);
     if (targetLab && targetLab.status !== 'RUNNING') {
@@ -57,7 +59,7 @@ export const AttackSimulation: React.FC = () => {
     setCurrentPhase(0);
 
     try {
-      await mockApi.executeAttack(s.id, (phase, name, output) => {
+      const { newAlert } = await mockApi.executeAttack(s.id, (phase, name, output) => {
         setCurrentPhase(phase);
         setTerminalLines(prev => [
           ...prev,
@@ -67,7 +69,9 @@ export const AttackSimulation: React.FC = () => {
           ...output.split('\n'),
         ]);
       });
+      setLastAlert(newAlert);
       setCompleted(true);
+      window.dispatchEvent(new CustomEvent('purplelab:updated'));
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Simulation execution failed.';
       setError(msg);
@@ -83,6 +87,7 @@ export const AttackSimulation: React.FC = () => {
     try {
       await mockApi.startLab(labId);
       setLabs(await mockApi.getLabs());
+      window.dispatchEvent(new CustomEvent('purplelab:updated'));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start target lab.');
     } finally {
@@ -90,7 +95,6 @@ export const AttackSimulation: React.FC = () => {
     }
   };
 
-  // If no scenario selected, show the grid
   if (!selected) {
     return (
       <div className="space-y-6 animate-fadeIn">
@@ -107,7 +111,15 @@ export const AttackSimulation: React.FC = () => {
         )}
 
         {loading ? (
-          <div className="panel p-8 text-center text-xs text-slate-500 font-mono">Loading attack scenarios...</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {[1, 2, 3, 4].map(n => (
+              <div key={n} className="panel p-5 h-56 animate-pulse space-y-3">
+                <div className="h-4 w-1/3 bg-[#2d3748] rounded" />
+                <div className="h-5 w-2/3 bg-[#2d3748] rounded" />
+                <div className="h-12 w-full bg-[#1e293b] rounded" />
+              </div>
+            ))}
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {scenarios.map(s => {
@@ -131,12 +143,13 @@ export const AttackSimulation: React.FC = () => {
   const targetLab = labs.find(l => l.id === selected.targetLabId);
   const labStopped = targetLab ? targetLab.status !== 'RUNNING' : false;
   const terminalTarget = targetLab?.containerName || targetLab?.name || selected.targetLabId;
+  const totalPhases = selected.attackPhases.length || 1;
+  const progressPct = completed ? 100 : Math.round((currentPhase / totalPhases) * 100);
 
-  // Scenario detail + execution view
   return (
     <div className="space-y-6 animate-fadeIn">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" icon={<ArrowLeft className="w-4 h-4" />} onClick={() => { setSelected(null); setTerminalLines([]); setCompleted(false); setError(null); }}>
+        <Button variant="ghost" size="sm" icon={<ArrowLeft className="w-4 h-4" />} onClick={() => { setSelected(null); setTerminalLines([]); setCompleted(false); setLastAlert(null); setError(null); }}>
           All scenarios
         </Button>
         <span className="text-sm text-slate-500">/</span>
@@ -247,7 +260,19 @@ export const AttackSimulation: React.FC = () => {
 
           {/* Attack Phases Checklist */}
           <div className="panel p-5">
-            <h3 className="text-xs font-medium text-slate-300 mb-3">Attack Phases</h3>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-xs font-medium text-slate-300">Attack Phases</h3>
+              <span className="text-[11px] font-mono text-slate-500">
+                {completed ? `${totalPhases}/${totalPhases}` : `${currentPhase}/${totalPhases}`}
+              </span>
+            </div>
+            <div className="w-full h-1.5 bg-[#0f1419] rounded-full overflow-hidden mb-3">
+              <div
+                className={`h-full transition-all duration-300 ${completed ? 'bg-emerald-500' : 'bg-[#7c3aed]'}`}
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+
             <div className="space-y-2">
               {selected.attackPhases.map(p => (
                 <div key={p.phase} className={`flex items-center gap-3 p-2.5 rounded-md border text-xs ${
@@ -290,16 +315,33 @@ export const AttackSimulation: React.FC = () => {
             isActive={executing}
           />
 
-          {completed && (
-            <div className="panel p-4 mt-4 space-y-3">
-              <h4 className="text-xs font-medium text-emerald-400 flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5" /> Simulation Complete</h4>
+          {completed && lastAlert && (
+            <div className="panel p-4 mt-4 space-y-3 border-emerald-700/30">
+              <h4 className="text-xs font-medium text-emerald-400 flex items-center gap-1.5">
+                <CheckCircle className="w-3.5 h-3.5" /> Simulation Complete — Alert Triggered
+              </h4>
               <p className="text-xs text-slate-400">
-                The attack generated log entries and triggered detection alerts. Navigate to <strong className="text-slate-300">Log Monitor</strong> to inspect the raw access logs,
-                or check <strong className="text-slate-300">Detection Engine</strong> to see which Sigma rules matched.
+                The attack generated malicious log entries and triggered Sigma rule <strong className="text-slate-200">{lastAlert.ruleTitle}</strong>.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" size="sm" onClick={() => nav('/logs')}>Inspect Logs</Button>
+                <Button variant="secondary" size="sm" onClick={() => nav('/detection?tab=alerts')}>Triage Alert</Button>
                 <Button variant="secondary" size="sm" onClick={() => nav('/analysis')}>View Analysis</Button>
+              </div>
+            </div>
+          )}
+
+          {completed && !lastAlert && (
+            <div className="panel p-4 mt-4 space-y-3 border-amber-600/30 bg-amber-950/15">
+              <h4 className="text-xs font-medium text-amber-400 flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5" /> Simulation Complete — Attack Undetected (0 Alerts)
+              </h4>
+              <p className="text-xs text-slate-400">
+                The attack succeeded and generated access logs, <strong className="text-amber-200">but no alert fired</strong> because the matching Sigma detection rule is currently disabled.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" size="sm" onClick={() => nav('/detection')}>Enable Rule in Detection Engine</Button>
+                <Button variant="secondary" size="sm" onClick={() => nav('/logs')}>Inspect Logs</Button>
               </div>
             </div>
           )}

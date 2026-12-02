@@ -193,3 +193,21 @@
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-fadeIn { animation: fadeIn 0.3s ease-out; }
+
+/* Print / PDF Report styling */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .panel, .panel-raised {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+  .data-table thead th,
+  .data-table tbody td {
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+}

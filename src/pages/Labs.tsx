@@ -31,6 +31,7 @@ export const Labs: React.FC = () => {
     try {
       await fn(id);
       await refresh();
+      window.dispatchEvent(new CustomEvent('purplelab:updated'));
     } catch (err) {
       setError(err instanceof Error ? err.message : `Failed to ${action} container.`);
     } finally {
