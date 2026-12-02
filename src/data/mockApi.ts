@@ -17,32 +17,56 @@ class MockApiService {
   private history: AttackResult[] = [...attackHistory];
   private reports: Report[] = [...mockReports];
 
-  async login(email: string): Promise<{ token: string; user: User }> {
-    await delay(400);
-    return { token: 'pl_session_' + Date.now(), user: { ...currentUser, email } };
+  private token: string | null = null;
+
+  setToken(token: string | null): void {
+    this.token = token;
   }
 
-  async register(name: string, email: string): Promise<{ token: string; user: User }> {
+  async login(email: string, _password?: string): Promise<{ token: string; user: User }> {
+    await delay(400);
+    if (!email.trim()) throw new Error('Email is required.');
+    const token = 'pl_session_' + Date.now();
+    this.token = token;
+    return { token, user: { ...currentUser, email: email.trim() } };
+  }
+
+  async register(name: string, email: string, _password?: string): Promise<{ token: string; user: User }> {
     await delay(500);
-    return { token: 'pl_session_' + Date.now(), user: { ...currentUser, name, email } };
+    if (!name.trim() || !email.trim()) throw new Error('Name and email are required.');
+    const token = 'pl_session_' + Date.now();
+    this.token = token;
+    return { token, user: { ...currentUser, name: name.trim(), email: email.trim() } };
   }
 
   async getLabs(): Promise<Lab[]> { await delay(200); return [...this.labs]; }
 
   async startLab(labId: string): Promise<Lab> {
     await delay(800);
-    this.labs = this.labs.map(l => l.id === labId ? { ...l, status: 'RUNNING', cpuUsage: Math.random() * 12 + 3, memoryUsage: Math.random() * 100 + 100, uptime: '0m' } : l);
+    const exists = this.labs.some(l => l.id === labId);
+    if (!exists) throw new Error(`Lab "${labId}" not found.`);
+    this.labs = this.labs.map(l => l.id === labId ? {
+      ...l,
+      status: 'RUNNING',
+      cpuUsage: Math.round((Math.random() * 12 + 3) * 10) / 10,
+      memoryUsage: Math.round(Math.random() * 100 + 100),
+      uptime: '0m',
+    } : l);
     return this.labs.find(l => l.id === labId)!;
   }
 
   async stopLab(labId: string): Promise<Lab> {
     await delay(600);
+    const exists = this.labs.some(l => l.id === labId);
+    if (!exists) throw new Error(`Lab "${labId}" not found.`);
     this.labs = this.labs.map(l => l.id === labId ? { ...l, status: 'STOPPED', cpuUsage: 0, memoryUsage: 0, uptime: '—' } : l);
     return this.labs.find(l => l.id === labId)!;
   }
 
   async resetLab(labId: string): Promise<Lab> {
     await delay(1000);
+    const exists = this.labs.some(l => l.id === labId);
+    if (!exists) throw new Error(`Lab "${labId}" not found.`);
     this.labs = this.labs.map(l => l.id === labId ? { ...l, status: 'RUNNING', cpuUsage: 5, memoryUsage: 150, uptime: '0m' } : l);
     return this.labs.find(l => l.id === labId)!;
   }
@@ -53,8 +77,13 @@ class MockApiService {
     scenarioId: string,
     onPhase?: (phase: number, name: string, output: string) => void
   ): Promise<{ result: AttackResult; newAlert: Alert }> {
-    const scenario = attackScenarios.find(s => s.id === scenarioId) || attackScenarios[0];
-    const lab = this.labs.find(l => l.id === scenario.targetLabId) || this.labs[0];
+    const scenario = attackScenarios.find(s => s.id === scenarioId);
+    if (!scenario) throw new Error(`Attack scenario "${scenarioId}" not found.`);
+    const lab = this.labs.find(l => l.id === scenario.targetLabId);
+    if (!lab) throw new Error(`Target lab "${scenario.targetLabId}" not found.`);
+    if (lab.status !== 'RUNNING') {
+      throw new Error(`Target lab "${lab.name}" (${lab.containerName}) is ${lab.status.toLowerCase()}. Start the lab before executing this simulation.`);
+    }
 
     for (const phase of scenario.attackPhases) {
       onPhase?.(phase.phase, phase.name, phase.terminalOutput);
@@ -145,11 +174,16 @@ class MockApiService {
 
   async generateReport(title: string, dateRange: string): Promise<Report> {
     await delay(800);
+    if (!title.trim()) throw new Error('Report title is required.');
+    const detectedSimulations = this.history.filter(h => h.alertsTriggered > 0).length;
+    const detectionRate = this.history.length > 0
+      ? Math.min(100, Math.round((detectedSimulations / this.history.length) * 100))
+      : 0;
     const r: Report = {
-      id: `rep_${Date.now()}`, title, generatedAt: new Date().toISOString().replace('T', ' ').substring(0, 19),
-      dateRange, totalSimulations: this.history.length, successfulExploits: this.history.filter(h => h.status === 'SUCCESS').length,
-      alertsGenerated: this.alerts.length, detectionRate: Math.min(100, Math.round(this.alerts.length / Math.max(1, this.history.length) * 100)),
-      findings: [`${this.history.length} simulations executed with ${this.alerts.length} detection alerts generated.`],
+      id: `rep_${Date.now()}`, title: title.trim(), generatedAt: new Date().toISOString().replace('T', ' ').substring(0, 19),
+      dateRange: dateRange.trim() || 'Current Period', totalSimulations: this.history.length, successfulExploits: this.history.filter(h => h.status === 'SUCCESS').length,
+      alertsGenerated: this.alerts.length, detectionRate,
+      findings: [`${this.history.length} simulations executed with ${this.alerts.length} detection alerts generated (${detectionRate}% simulation coverage).`],
       recommendations: ['Review unfixed vulnerability categories and apply recommended countermeasures.'],
       summary: `Assessment covering ${this.history.length} attack simulations across lab environments.`,
     };

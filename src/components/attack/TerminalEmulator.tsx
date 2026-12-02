@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 interface TerminalEmulatorProps {
   lines: string[];           // Lines to display (can be added over time)

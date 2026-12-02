@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { mockApi } from '../data/mockApi';
 import type { LogEntry, Lab } from '../types';
 import { LogViewer } from '../components/attack/LogViewer';
 import { Button } from '../components/ui/Button';
-import { Terminal, Search, RefreshCw, Info } from 'lucide-react';
+import { Search, RefreshCw, Info, AlertCircle } from 'lucide-react';
 
 export const LogMonitor: React.FC = () => {
   const [logs, setLogs] = useState<LogEntry[]>([]);
@@ -11,14 +11,51 @@ export const LogMonitor: React.FC = () => {
   const [labFilter, setLabFilter] = useState('ALL');
   const [levelFilter, setLevelFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [showAnnotations, setShowAnnotations] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
-    const [l, lb] = await Promise.all([mockApi.getLogs(labFilter, levelFilter, search), mockApi.getLabs()]);
-    setLogs(l); setLabs(lb);
-  };
+  useEffect(() => {
+    mockApi.getLabs().then(setLabs).catch(() => {});
+  }, []);
 
-  useEffect(() => { load(); }, [labFilter, levelFilter, search]);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const loadLogs = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await mockApi.getLogs(labFilter, levelFilter, debouncedSearch);
+      setLogs(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch logs.');
+    } finally {
+      setLoading(false);
+    }
+  }, [labFilter, levelFilter, debouncedSearch]);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+
+    mockApi.getLogs(labFilter, levelFilter, debouncedSearch)
+      .then(data => {
+        if (active) setLogs(data);
+      })
+      .catch(err => {
+        if (active) setError(err instanceof Error ? err.message : 'Failed to fetch logs.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [labFilter, levelFilter, debouncedSearch]);
 
   return (
     <div className="space-y-5 animate-fadeIn">
@@ -26,6 +63,16 @@ export const LogMonitor: React.FC = () => {
         <h1 className="text-lg font-semibold text-white">Log Monitor</h1>
         <p className="text-sm text-slate-400">HTTP access logs collected from container stdout in Apache Combined Log Format. Malicious entries are highlighted.</p>
       </div>
+
+      {error && (
+        <div className="panel p-4 border-red-800/40 bg-red-950/20 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-xs text-red-300">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <Button variant="secondary" size="sm" icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={loadLogs}>Retry</Button>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="panel p-3 flex flex-wrap items-center gap-3">
@@ -46,7 +93,7 @@ export const LogMonitor: React.FC = () => {
           <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search logs..."
             className="w-full bg-[#0f1419] border border-[#2d3748] text-xs text-slate-300 rounded-md pl-8 pr-3 py-1.5 font-mono focus:outline-none focus:border-[#7c3aed]" />
         </div>
-        <Button variant="ghost" size="sm" icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={load}>Refresh</Button>
+        <Button variant="ghost" size="sm" isLoading={loading} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={loadLogs}>Refresh</Button>
 
         <button
           onClick={() => setShowAnnotations(!showAnnotations)}

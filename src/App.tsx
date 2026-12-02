@@ -1,53 +1,62 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppLayout } from './components/layout/AppLayout';
-import { Login } from './pages/Login';
-import { Register } from './pages/Register';
-import { Dashboard } from './pages/Dashboard';
-import { Labs } from './pages/Labs';
-import { AttackSimulation } from './pages/AttackSimulation';
-import { LogMonitor } from './pages/LogMonitor';
-import { DetectionEngine } from './pages/DetectionEngine';
-import { AttackAnalysis } from './pages/AttackAnalysis';
-import { MitreMapping } from './pages/MitreMapping';
-import { Reports } from './pages/Reports';
 
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const Login = lazy(() => import('./pages/Login').then(m => ({ default: m.Login })));
+const Register = lazy(() => import('./pages/Register').then(m => ({ default: m.Register })));
+const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
+const Labs = lazy(() => import('./pages/Labs').then(m => ({ default: m.Labs })));
+const AttackSimulation = lazy(() => import('./pages/AttackSimulation').then(m => ({ default: m.AttackSimulation })));
+const LogMonitor = lazy(() => import('./pages/LogMonitor').then(m => ({ default: m.LogMonitor })));
+const DetectionEngine = lazy(() => import('./pages/DetectionEngine').then(m => ({ default: m.DetectionEngine })));
+const AttackAnalysis = lazy(() => import('./pages/AttackAnalysis').then(m => ({ default: m.AttackAnalysis })));
+const MitreMapping = lazy(() => import('./pages/MitreMapping').then(m => ({ default: m.MitreMapping })));
+const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Reports })));
+
+const PageLoader: React.FC = () => (
+  <div className="min-h-screen bg-[#0f1419] flex items-center justify-center text-slate-500 font-mono text-sm">
+    Loading...
+  </div>
+);
+
+const ProtectedRoute: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#0f1419] flex items-center justify-center text-slate-500 font-mono text-sm">
-        Loading...
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
-  return <AppLayout>{children}</AppLayout>;
+  return <Outlet />;
 };
 
 export const App: React.FC = () => {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-          <Route path="/labs" element={<ProtectedRoute><Labs /></ProtectedRoute>} />
-          <Route path="/simulation" element={<ProtectedRoute><AttackSimulation /></ProtectedRoute>} />
-          <Route path="/logs" element={<ProtectedRoute><LogMonitor /></ProtectedRoute>} />
-          <Route path="/detection" element={<ProtectedRoute><DetectionEngine /></ProtectedRoute>} />
-          <Route path="/analysis" element={<ProtectedRoute><AttackAnalysis /></ProtectedRoute>} />
-          <Route path="/mitre" element={<ProtectedRoute><MitreMapping /></ProtectedRoute>} />
-          <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/labs" element={<Labs />} />
+                <Route path="/simulation" element={<AttackSimulation />} />
+                <Route path="/logs" element={<LogMonitor />} />
+                <Route path="/detection" element={<DetectionEngine />} />
+                <Route path="/analysis" element={<AttackAnalysis />} />
+                <Route path="/mitre" element={<MitreMapping />} />
+                <Route path="/reports" element={<Reports />} />
+              </Route>
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );

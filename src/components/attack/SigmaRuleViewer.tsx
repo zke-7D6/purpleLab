@@ -12,7 +12,7 @@ export const SigmaRuleViewer: React.FC<SigmaRuleViewerProps> = ({ yaml, title })
       if (line.trimStart().startsWith('#')) return <div key={i} className="sigma-comment">{line}</div>;
 
       // Key: value pairs
-      const keyMatch = line.match(/^(\s*)([\w\-]+)(\s*:\s*)(.*)/);
+      const keyMatch = line.match(/^(\s*)([\w-]+)(\s*:\s*)(.*)/);
       if (keyMatch) {
         const [, indent, key, colon, val] = keyMatch;
         const isList = val.trim() === '' || val.trim() === '|';

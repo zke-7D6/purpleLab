@@ -3,11 +3,26 @@ import type { MitreTechnique } from '../../types';
 
 interface MitreMatrixProps { techniques: MitreTechnique[]; onSelect?: (t: MitreTechnique) => void; }
 
-const TACTICS = ['Initial Access', 'Execution', 'Persistence', 'Credential Access', 'Collection', 'Discovery', 'Command and Control'];
+const TACTICS = [
+  'Reconnaissance',
+  'Resource Development',
+  'Initial Access',
+  'Execution',
+  'Persistence',
+  'Privilege Escalation',
+  'Defense Evasion',
+  'Credential Access',
+  'Discovery',
+  'Lateral Movement',
+  'Collection',
+  'Command and Control',
+  'Exfiltration',
+  'Impact',
+];
 
 export const MitreMatrix: React.FC<MitreMatrixProps> = ({ techniques, onSelect }) => (
-  <div className="overflow-x-auto">
-    <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${TACTICS.length}, minmax(140px, 1fr))`, minWidth: '900px' }}>
+  <div className="overflow-x-auto pb-2">
+    <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${TACTICS.length}, minmax(150px, 1fr))`, minWidth: '2100px' }}>
       {TACTICS.map(tactic => {
         const items = techniques.filter(t => t.tactic === tactic);
         return (
